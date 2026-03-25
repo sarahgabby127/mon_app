@@ -1,0 +1,28 @@
+services:
+  # Service Web pour votre moteur de recherche
+  - type: web
+    name: search-engine
+    env: node
+    repo: https://github.com/your-username/search-engine.git
+    rootDir: search-engine
+    plan: free
+    region: oregon
+    buildCommand: "npm install"
+    startCommand: "npm start"
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: MONGODB_URI
+        sync: false # Sera configuré dans l'interface Render
+    autoDeploy: true
+
+# Configuration pour MongoDB Atlas (si vous utilisez leur service sur Render)
+databases:
+  - name: searchengine-db
+    plan: free
+    region: oregon
+    databaseName: searchengine
+    user: searchengine_user

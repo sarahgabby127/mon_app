@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moteur de Recherche Interne</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            color: white;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.1rem;
+        }
+
+        .search-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px 50px 15px 20px;
+            font-size: 1.1rem;
+            border: 2px solid #e1e5e9;
+            border-radius: 50px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-button {
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #667eea;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s ease;
+        }
+
+        .search-button:hover {
+            background: #5a6fd8;
+        }
+
+        .search-button svg {
+            width: 20px;
+            height: 20px;
+            fill: white;
+        }
+
+        .suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #e1e5e9;
+            border-radius: 10px;
+            margin-top: 5px;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+            z-index: 1000;
+        }
+
+        .suggestion-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .suggestion-item:hover {
+            background: #f8f9fa;
+        }
+
+        .filters {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-group label {
+            font-weight: 500;
+            color: #495057;
+        }
+
+        .filter-group select {
+            padding: 8px 12px;
+            border: 1px solid #e1e5e9;
+            border-radius: 5px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .results-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .results-header {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        .results-info {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+        .result-item {
+            padding: 20px 0;
+            border-bottom: 1px solid #f1f3f4;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-title {
+            font-size: 1.2rem;
+            color: #1a73e8;
+            text-decoration: none;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .result-title:hover {
+            text-decoration: underline;
+        }
+
+        .result-url {
+            color: #006621;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .result-description {
+            color: #545454;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
+        .result-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 0.85rem;
+            color: #70757a;
+        }
+
+        .result-tags {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            background: #e8f0fe;
+            color: #1a73e8;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        .pagination button {
+            padding: 8px 12px;
+            border: 1px solid #e1e5e9;
+            background: white;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .pagination button:hover {
+            background: #f8f9fa;
+        }
+
+        .pagination button.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        mark {
+            background: #fff3cd;
+            padding: 1px 2px;
+            border-radius: 2px;
+        }
+
+        .stats-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .search-container, .results-container {
+                padding: 20px;
+            }
+            
+            .filters {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Moteur de Recherche Interne</h1>
+            <p class="subtitle">Recherchez intelligemment dans votre contenu</p>
+        </header>
+
+        <main>
+            <section class="search-container">
+                <div class="search-box">
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        class="search-input" 
+                        placeholder="Entrez vos mots-clés..."
+                        autocomplete="off"
+                    >
+                    <button id="searchButton" class="search-button">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                        </svg>
+                    </button>
+                    <div id="suggestions" class="suggestions"></div>
+                </div>
+
+                <div class="filters">
+                    <div class="filter-group">
+                        <label for="categoryFilter">Catégorie:</label>
+                        <select id="categoryFilter">
+                            <option value="">Toutes</option>
+                            <option value="general">Général</option>
+                            <option value="tech">Technologie</option>
+                            <option value="news">Actualités</option>
+                            <option value="blog">Blog</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="sortBy">Trier par:</label>
+                        <select id="sortBy">
+                            <option value="relevance">Pertinence</option>
+                            <option value="date">Date</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="resultsPerPage">Résultats par page:</label>
+                        <select id="resultsPerPage">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <section id="resultsContainer" class="results-container">
+                <div class="results-header">
+                    <div id="resultsInfo" class="results-info"></div>
+                </div>
+                <div id="resultsList"></div>
+                <div id="pagination" class="pagination"></div>
+            </section>
+
+            <section id="statsContainer" class="stats-container">
+                <h3>Statistiques de recherche</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div id="totalSearches" class="stat-value">-</div>
+                        <div class="stat-label">Total recherches</div>
+                    </div>
+                    <div class="stat-item">
+                        <div id="totalContents" class="stat-value">-</div>
+                        <div class="stat-label">Contenus indexés</div>
+                    </div>
+                    <div class="stat-item">
+                        <div id="avgSearches" class="stat-value">-</div>
+                        <div class="stat-label">Moy. recherches/content</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        class SearchEngine {
+            constructor() {
+                this.currentPage = 1;
+                this.currentQuery = '';
+                this.currentFilters = {};
+                this.debounceTimer = null;
+                
+                this.initializeEventListeners();
+                this.loadStats();
+            }
+
+            initializeEventListeners() {
+                const searchInput = document.getElementById('searchInput');
+                const searchButton = document.getElementById('searchButton');
+                const categoryFilter = document.getElementById('categoryFilter');
+                const sortBy = document.getElementById('sortBy');
+                const resultsPerPage = document.getElementById('resultsPerPage');
+
+                // Recherche sur clic du bouton
+                searchButton.addEventListener('click', () => this.performSearch());
+
+                // Recherche sur Entrée
+                searchInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.performSearch();
+                    }
+                });
+
+                // Suggestions automatiques avec debounce
+                searchInput.addEventListener('input', (e) => {
+                    clearTimeout(this.debounceTimer);
+                    const query = e.target.value.trim();
+                    
+                    if (query.length >= 2) {
+                        this.debounceTimer = setTimeout(() => {
+                            this.getSuggestions(query);
+                        }, 300);
+                    } else {
+                        this.hideSuggestions();
+                    }
+                });
+
+                // Gestion des filtres
+                [categoryFilter, sortBy, resultsPerPage].forEach(filter => {
+                    filter.addEventListener('change', () => {
+                        if (this.currentQuery) {
+                            this.currentPage = 1;
+                            this.performSearch();
+                        }
+                    });
+                });
+
+                // Cacher les suggestions en cliquant ailleurs
+                document.addEventListener('click', (e) => {
+                    if (!e.target.closest('.search-box')) {
+                        this.hideSuggestions();
+                    }
+                });
+            }
+
+            async performSearch() {
+                const query = document.getElementById('searchInput').value.trim();
+                
+                if (!query) {
+                    this.showMessage('Veuillez entrer des termes de recherche');
+                    return;
+                }
+
+                this.currentQuery = query;
+                this.currentPage = 1;
+                this.currentFilters = {
+                    category: document.getElementById('categoryFilter').value,
+                    sortBy: document.getElementById('sortBy').value,
+                    limit: document.getElementById('resultsPerPage').value
+                };
+
+                await this.search();
+            }
+
+            async search() {
+                const resultsContainer = document.getElementById('resultsContainer');
+                const resultsList = document.getElementById('resultsList');
+                const resultsInfo = document.getElementById('resultsInfo');
+
+                // Afficher le chargement
+                resultsList.innerHTML = '<div class="loading">Recherche en cours...</div>';
+                resultsContainer.style.display = 'block';
+
+                try {
+                    const params = new URLSearchParams({
+                        q: this.currentQuery,
+                        page: this.currentPage,
+                        ...this.currentFilters
+                    });
+
+                    const response = await fetch(`/api/search?${params}`);
+                    const data = await response.json();
+
+                    if (data.success) {
+                        this.displayResults(data);
+                        this.updatePagination(data.pagination);
+                    } else {
+                        this.showMessage(data.message || 'Erreur lors de la recherche');
+                    }
+                } catch (error) {
+                    console.error('Erreur de recherche:', error);
+                    this.showMessage('Erreur de connexion au serveur');
+                }
+            }
+
+            displayResults(data) {
+                const resultsList = document.getElementById('resultsList');
+                const resultsInfo = document.getElementById('resultsInfo');
+
+                if (data.results.length === 0) {
+                    resultsList.innerHTML = '<div class="no-results">Aucun résultat trouvé pour votre recherche</div>';
+                    resultsInfo.textContent = `0 résultats pour "${data.query}"`;
+                    return;
+                }
+
+                resultsInfo.textContent = `${data.pagination.totalResults} résultats pour "${data.query}" (${data.queryTerms.join(', ')})`;
+
+                resultsList.innerHTML = data.results.map(result => `
+                    <div class="result-item">
+                        <a href="${result.url}" class="result-title" target="_blank">
+                            ${result.highlightedTitle || result.title}
+                        </a>
+                        <div class="result-url">${result.url}</div>
+                        <div class="result-description">
+                            ${result.highlightedDescription || result.description}
+                        </div>
+                        <div class="result-meta">
+                            <span>Score: ${result.relevanceScore.toFixed(2)}</span>
+                            <span>${new Date(result.createdAt).toLocaleDateString('fr-FR')}</span>
+                            <span>${result.category}</span>
+                            <span>Recherches: ${result.searchCount}</span>
+                        </div>
+                        ${result.tags && result.tags.length > 0 ? `
+                            <div class="result-tags">
+                                ${result.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `).join('');
+            }
+
+            updatePagination(pagination) {
+                const paginationDiv = document.getElementById('pagination');
+                
+                if (pagination.totalPages <= 1) {
+                    paginationDiv.innerHTML = '';
+                    return;
+                }
+
+                let paginationHTML = '';
+                
+                // Bouton précédent
+                paginationHTML += `
+                    <button ${pagination.currentPage <= 1 ? 'disabled' : ''} 
+                            onclick="searchEngine.goToPage(${pagination.currentPage - 1})">
+                        Précédent
+                    </button>
+                `;
+
+                // Numéros de page
+                const startPage = Math.max(1, pagination.currentPage - 2);
+                const endPage = Math.min(pagination.totalPages, pagination.currentPage + 2);
+
+                for (let i = startPage; i <= endPage; i++) {
+                    paginationHTML += `
+                        <button class="${i === pagination.currentPage ? 'active' : ''}" 
+                                onclick="searchEngine.goToPage(${i})">
+                            ${i}
+                        </button>
+                    `;
+                }
+
+                // Bouton suivant
+                paginationHTML += `
+                    <button ${pagination.currentPage >= pagination.totalPages ? 'disabled' : ''} 
+                            onclick="searchEngine.goToPage(${pagination.currentPage + 1})">
+                        Suivant
+                    </button>
+                `;
+
+                paginationDiv.innerHTML = paginationHTML;
+            }
+
+            goToPage(page) {
+                this.currentPage = page;
+                this.search();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            async getSuggestions(query) {
+                try {
+                    const response = await fetch(`/api/suggestions?q=${encodeURIComponent(query)}`);
+                    const data = await response.json();
+                    
+                    this.displaySuggestions(data.suggestions || []);
+                } catch (error) {
+                    console.error('Erreur de suggestions:', error);
+                }
+            }
+
+            displaySuggestions(suggestions) {
+                const suggestionsDiv = document.getElementById('suggestions');
+                
+                if (suggestions.length === 0) {
+                    this.hideSuggestions();
+                    return;
+                }
+
+                suggestionsDiv.innerHTML = suggestions.map(suggestion => `
+                    <div class="suggestion-item" onclick="searchEngine.selectSuggestion('${suggestion.replace(/'/g, "\\'")}')">
+                        ${suggestion}
+                    </div>
+                `).join('');
+
+                suggestionsDiv.style.display = 'block';
+            }
+
+            selectSuggestion(suggestion) {
+                document.getElementById('searchInput').value = suggestion;
+                this.hideSuggestions();
+                this.performSearch();
+            }
+
+            hideSuggestions() {
+                document.getElementById('suggestions').style.display = 'none';
+            }
+
+            async loadStats() {
+                try {
+                    const response = await fetch('/api/stats');
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        document.getElementById('totalSearches').textContent = data.stats.totalSearches || 0;
+                        document.getElementById('totalContents').textContent = data.stats.totalContents || 0;
+                        document.getElementById('avgSearches').textContent = (data.stats.avgSearchesPerContent || 0).toFixed(1);
+                    }
+                } catch (error) {
+                    console.error('Erreur de chargement des statistiques:', error);
+                }
+            }
+
+            showMessage(message) {
+                const resultsList = document.getElementById('resultsList');
+                resultsList.innerHTML = `<div class="no-results">${message}</div>`;
+                document.getElementById('resultsContainer').style.display = 'block';
+            }
+        }
+
+        // Initialiser le moteur de recherche
+        const searchEngine = new SearchEngine();
+
+        // Ajouter des données de test
+        async function addTestData() {
+            const testData = [
+                {
+                    title: "Introduction à Node.js",
+                    description: "Guide complet pour débuter avec Node.js et construire des applications serveur",
+                    content: "Node.js est un environnement d'exécution JavaScript côté serveur construit sur le moteur V8 de Chrome. Il permet aux développeurs d'utiliser JavaScript pour écrire des scripts côté serveur, produisant des pages web dynamiques avant que celles-ci ne soient envoyées au navigateur web de l'utilisateur.",
+                    tags: ["nodejs", "javascript", "backend", "serveur"],
+                    url: "https://example.com/nodejs-intro",
+                    category: "tech",
+                    author: "Développeur Expert"
+                },
+                {
+                    title: "Les meilleures pratiques de développement web",
+                    description: "Découvrez les standards et bonnes pratiques pour créer des sites web modernes",
+                    content: "Le développement web moderne nécessite de suivre certaines bonnes pratiques pour garantir la qualité, la sécurité et la performance des applications. Cela inclut l'utilisation de frameworks modernes, l'optimisation des performances, la sécurité des données et l'accessibilité.",
+                    tags: ["web", "développement", "best-practices", "performance"],
+                    url: "https://example.com/web-best-practices",
+                    category: "tech",
+                    author: "Expert Web"
+                },
+                {
+                    title: "MongoDB pour les débutants",
+                    description: "Apprenez les bases de MongoDB et comment l'utiliser dans vos projets",
+                    content: "MongoDB est une base de données NoSQL orientée documents qui offre une grande flexibilité et évolutivité. Contrairement aux bases de données relationnelles traditionnelles, MongoDB stocke les données dans des documents flexibles de type JSON, ce qui facilite le développement rapide d'applications.",
+                    tags: ["mongodb", "database", "nosql", "backend"],
+                    url: "https://example.com/mongodb-basics",
+                    category: "tech",
+                    author: "DB Expert"
+                },
+                {
+                    title: "Actualités technologiques de la semaine",
+                    description: "Les dernières nouvelles et innovations dans le monde de la technologie",
+                    content: "Cette semaine, le monde de la technologie a été marqué par plusieurs annonces importantes. Les géants de la tech ont présenté leurs nouveaux produits, et des startups innovantes ont levé des fonds considérables pour développer des solutions révolutionnaires.",
+                    tags: ["actualités", "tech", "innovations", "startup"],
+                    url: "https://example.com/tech-news-week",
+                    category: "news",
+                    author: "Rédaction Tech"
+                },
+                {
+                    title: "Comment optimiser le SEO de votre site",
+                    description: "Guide pratique pour améliorer le référencement naturel de votre site web",
+                    content: "Le SEO (Search Engine Optimization) est essentiel pour assurer la visibilité de votre site sur les moteurs de recherche. Ce guide vous explique les techniques fondamentales : optimisation des mots-clés, structure du site, vitesse de chargement, contenu de qualité et backlinks.",
+                    tags: ["seo", "référencement", "marketing", "web"],
+                    url: "https://example.com/seo-optimization",
+                    category: "blog",
+                    author: "Expert SEO"
+                }
+            ];
+
+            try {
+                for (const data of testData) {
+                    await fetch('/api/index', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(data)
+                    });
+                }
+                console.log('Données de test ajoutées');
+                searchEngine.loadStats();
+            } catch (error) {
+                console.error('Erreur lors de l\'ajout des données de test:', error);
+            }
+        }
+
+        // Ajouter un bouton pour charger les données de test
+        window.addEventListener('load', () => {
+            const statsContainer = document.getElementById('statsContainer');
+            const testButton = document.createElement('button');
+            testButton.textContent = 'Charger des données de test';
+            testButton.style.cssText = 'margin: 20px 0; padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer;';
+            testButton.onclick = addTestData;
+            statsContainer.appendChild(testButton);
+        });
+    </script>
+</body>
+</html>
